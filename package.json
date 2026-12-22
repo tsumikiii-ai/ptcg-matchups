@@ -1,0 +1,15 @@
+{
+  "name": "ptcg-matchups",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "宝可梦 PTCG 卡组胜负关系查看器（线下巡回赛 + 线上赛）",
+  "scripts": {
+    "update": "node scripts/update.mjs",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs --open"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

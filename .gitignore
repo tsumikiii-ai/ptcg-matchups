@@ -1,0 +1,7 @@
+node_modules/
+data/cache/update.lock
+data/logs/
+*.tmp-*
+*.log
+.DS_Store
+Thumbs.db
