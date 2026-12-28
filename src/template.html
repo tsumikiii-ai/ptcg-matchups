@@ -565,7 +565,7 @@ details.fold .fold-body{padding:0 18px 16px;}
   <footer class="footer">
     <p><strong>数据来源：</strong>线下为 Limitless Labs（Masters 组）官方线下大赛，线上为 Limitless Play（Standard 线上赛，≥64 人）。归并口径来自 Limitless 官方。</p>
     <p><strong>口径说明：</strong>胜率 = 胜 ÷ (胜 + 负)，平局不计入分母但单独展示；镜像对局（同卡组对同卡组）按 50% 计，镜像场次展示为分出胜负场次 + 平局；最小场次默认 30，低于阈值的样本仅供参考。</p>
-    <p><strong>更新方式：</strong>点击页面右下角的「更新数据」按钮（通过 <code>open.cmd</code> 打开本页时可直接在页面内一键更新）；也可以双击项目目录里的 <code>update.cmd</code>（或运行 <code>node scripts/update.mjs</code>）拉取最新数据后重新生成本页面。</p>
+    <p><strong>更新方式：</strong>点击页面右下角的「更新数据」按钮。网页版（GitHub Pages）由 GitHub Actions 云端自动更新，也可以随时检查/加载云端最新版本；桌面项目版可通过 <code>open.cmd</code> 在页面内一键更新，或双击 <code>update.cmd</code> 生成最新的根目录 <code>ptcg-matchups.html</code>。</p>
   </footer>
 </div>
 <div class="tooltip" id="tooltip"></div>
@@ -1710,12 +1710,16 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
 
     var UPDATE_TOKEN = "__PTCG_UPDATE_TOKEN__";
     var HELPER_MODE = location.protocol.indexOf('http') === 0 && !!UPDATE_TOKEN && UPDATE_TOKEN.indexOf('__PTCG_') !== 0;
+    var HOSTED_MODE = !HELPER_MODE && (location.protocol === 'https:' || location.protocol === 'http:');
+    var CLOUD_REPO = 'tsumikiii-ai/ptcg-matchups';
+    var CLOUD_BRANCH = 'main';
+    var CLOUD_ACTIONS_URL = 'https://github.com/' + CLOUD_REPO + '/actions/workflows/update.yml';
     var PORT_RANGE = [];
     for (var pi = 4173; pi <= 4182; pi++) PORT_RANGE.push(pi);
 
     var ui = {
       open: false,
-      phase: HELPER_MODE ? 'idle' : 'local',
+      phase: HELPER_MODE ? 'idle' : HOSTED_MODE ? 'hosted' : 'local',
       lines: [],
       exitCode: null,
       errorMsg: '',
@@ -1723,9 +1727,11 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
       helperUrl: null,
       pollTimer: null,
       reloadTimer: null,
-      pollFails: 0
+      pollFails: 0,
+      cloudState: 'idle', // idle | checking | latest | error | applying
+      latestAt: null
     };
-    if (sub) sub.textContent = '当前数据生成于 ' + fmtDate(DATA.generatedAt);
+    if (sub) sub.textContent = '当前数据生成于 ' + fmtDate(DATA.generatedAt) + (HOSTED_MODE ? ' · 云端自动更新' : '');
 
     function make(tag, cls, text) {
       var el = document.createElement(tag);
@@ -1864,13 +1870,95 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
       body.appendChild(make('p', 'update-muted', '更新期间请保持此页面和本地助手窗口打开。'));
     }
 
+    function renderHosted() {
+      clear(body);
+      if (ui.cloudState === 'checking') {
+        var st = make('div', 'update-status');
+        st.appendChild(make('span', 'update-spinner'));
+        st.appendChild(make('span', '', '正在从云端获取最新页面…'));
+        body.appendChild(st);
+        body.appendChild(make('p', 'update-muted', '正在比较云端版本与当前页面数据，请稍候。'));
+        return;
+      }
+      if (ui.cloudState === 'applying') {
+        var ap = make('div', 'update-status update-ok');
+        ap.textContent = '云端有更新，正在加载最新页面…';
+        body.appendChild(ap);
+        return;
+      }
+      body.appendChild(make('p', '', '网页版由 GitHub Actions 在云端自动更新（约每 30 分钟检查一次最新赛事），你不需要安装 Node.js 或下载任何脚本。'));
+      body.appendChild(make('p', 'update-muted', '当前页面数据生成于 ' + fmtDate(DATA.generatedAt) + '。若刚有新赛事，可点下方按钮获取云端最新版本。'));
+      if (ui.cloudState === 'latest') {
+        body.appendChild(make('div', 'update-status update-ok', '✓ 已是最新数据（云端生成于 ' + fmtDate(ui.latestAt || DATA.generatedAt) + '）'));
+      } else if (ui.cloudState === 'error') {
+        body.appendChild(make('div', 'update-status update-err', ui.errorMsg || '获取最新数据失败，请检查网络后重试。'));
+      }
+      var row = make('div', 'update-actions');
+      var checkBtn = make('button', 'update-btn', ui.cloudState === 'latest' || ui.cloudState === 'error' ? '重新检查更新' : '检查并加载最新数据');
+      checkBtn.type = 'button';
+      checkBtn.id = 'updateRunBtn';
+      checkBtn.addEventListener('click', function () { checkCloudUpdate(); });
+      row.appendChild(checkBtn);
+      var actionsLink = document.createElement('a');
+      actionsLink.className = 'update-btn ghost';
+      actionsLink.href = CLOUD_ACTIONS_URL;
+      actionsLink.target = '_blank';
+      actionsLink.rel = 'noopener';
+      actionsLink.textContent = '手动触发云端更新 ↗';
+      actionsLink.style.textDecoration = 'none';
+      actionsLink.style.display = 'inline-flex';
+      actionsLink.style.alignItems = 'center';
+      actionsLink.title = '打开 GitHub Actions 页面，登录 GitHub 后点 Run workflow 可立刻强制更新（通常 1–2 分钟）';
+      row.appendChild(actionsLink);
+      body.appendChild(row);
+      body.appendChild(make('p', 'update-muted', '想立刻强制更新（不等自动任务）？点「手动触发云端更新」，在 GitHub Actions 页面点 Run workflow 即可（需登录 GitHub，约 1–2 分钟完成）。'));
+    }
+
+    function checkCloudUpdate() {
+      if (ui.cloudState === 'checking' || ui.cloudState === 'applying') return;
+      stopTimers();
+      ui.cloudState = 'checking';
+      ui.errorMsg = '';
+      renderHosted();
+      var url = 'https://raw.githubusercontent.com/' + CLOUD_REPO + '/' + CLOUD_BRANCH + '/ptcg-matchups.html?t=' + Date.now();
+      fetch(url, { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function (html) {
+          var m = html.match(/generatedAt":"([^"]+)"/);
+          if (!m) throw new Error('返回内容格式异常');
+          var remoteAt = m[1];
+          var cur = Date.parse(DATA.generatedAt || 0) || 0;
+          var rem = Date.parse(remoteAt) || 0;
+          if (rem > cur) {
+            ui.cloudState = 'applying';
+            renderHosted();
+            document.open();
+            document.write(html);
+            document.close();
+          } else {
+            ui.cloudState = 'latest';
+            ui.latestAt = remoteAt;
+            renderHosted();
+          }
+        })
+        .catch(function (e) {
+          ui.cloudState = 'error';
+          ui.errorMsg = '获取最新数据失败：' + (e && e.message ? e.message : e) + '。请检查网络后重试，或直接刷新本页。';
+          renderHosted();
+        });
+    }
+
     function render() {
       if (HELPER_MODE) renderHelper();
+      else if (HOSTED_MODE) renderHosted();
       else renderLocal();
     }
 
     function probeHelper(fullRange) {
-      if (HELPER_MODE) return;
+      if (HELPER_MODE || HOSTED_MODE) return;
       ui.probe = 'checking';
       if (ui.open) renderLocal();
       var ports = fullRange ? PORT_RANGE : [PORT_RANGE[0]];
@@ -2040,7 +2128,7 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
       if (open) {
         render();
         if (HELPER_MODE) refreshStatusOnOpen();
-        else if (ui.probe !== 'found') probeHelper(false);
+        else if (!HOSTED_MODE && ui.probe !== 'found') probeHelper(false);
       }
     }
 

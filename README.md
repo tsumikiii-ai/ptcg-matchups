@@ -8,6 +8,17 @@
 - **单文件页面**：最终产物 `ptcg-matchups.html` 就在**项目根目录**，是完全自包含的单文件（HTML + CSS + JS + 全部数据 + 图标都已内嵌），双击即可在浏览器打开，不需要带其他文件夹，也不需要服务器
 - **页面内一键更新**：右下角有一个小的「更新数据」按钮；通过 `open.cmd` 打开本页时，点它即可在页面内抓取最新数据并刷新（直接双击 HTML 打开时，按钮会给出操作指引）
 
+## 在线版（手机 / 电脑直接打开，无需安装任何东西）
+
+**https://tsumikiii-ai.github.io/ptcg-matchups/**
+
+- 不需要下载文件、不需要 Node.js、不需要 `update.cmd` / `open.cmd`，手机和电脑浏览器点开即用
+- **云端自动更新**：GitHub Actions 每 30 分钟检查一次新赛事，有变化就自动重新抓取、重新生成并部署页面（通常 1–2 分钟内生效）
+- 页面右下角「更新数据」按钮：
+  - **检查并加载最新数据**：一键从云端获取最新版本（如果当前页面还不是最新）
+  - **手动触发云端更新**：打开 GitHub Actions 页面，点 `Run workflow` 可立即强制更新（需登录 GitHub，约 1–2 分钟完成）
+- 本地项目版（`open.cmd` / `update.cmd`）仍然保留，适合离线使用或本地开发；日常查看直接用在线版即可
+
 ## 直接下载运行（只需要一个文件）
 
 - GitHub 仓库根目录的 [`ptcg-matchups.html`](./ptcg-matchups.html) 就是完整页面：打开后点右上角 **Download raw file**（下载图标）保存，双击用浏览器打开即可，**不需要其他文件夹、不需要服务器**。
@@ -69,6 +80,10 @@ data/
   cache/                原始缓存（线下逐场对局、线上逐场对局、卡组归类映射、核心构筑、卡牌名称、图标）
   cache/update.lock     更新进行中的锁文件（自动创建/删除，防止同时运行两个更新）
 ptcg-matchups.html      最终页面（单文件，位于根目录，可单独复制/下载运行）
+index.html              GitHub Pages 入口（自动跳转到 ptcg-matchups.html）
+.nojekyll               让 GitHub Pages 按纯静态站点发布
+.github/workflows/
+  update.yml            云端自动更新：每 30 分钟抓取新赛事并提交、部署（也可手动触发）
 docs/DATA_SCHEMA.md     数据结构说明
 ```
 
