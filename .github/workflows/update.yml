@@ -1,0 +1,85 @@
+name: Update data and page
+
+on:
+  schedule:
+    # 每 30 分钟检查一次新赛事（GitHub Actions 的定时任务可能会有几分钟延迟）
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Update data and build ptcg-matchups.html
+        run: node scripts/update.mjs
+
+      - name: Detect meaningful changes
+        id: diff
+        run: |
+          node --input-type=module - <<'NODE'
+          import fs from "node:fs";
+          import { execSync } from "node:child_process";
+
+          function strip(text) {
+            try {
+              const o = JSON.parse(text);
+              delete o.generatedAt;
+              return JSON.stringify(o);
+            } catch {
+              return text;
+            }
+          }
+          function showHead(path) {
+            try {
+              return execSync(`git show HEAD:${path}`, { maxBuffer: 1 << 28 }).toString("utf8");
+            } catch {
+              return "";
+            }
+          }
+
+          const oldSite = showHead("data/site-data.json");
+          const curSite = fs.readFileSync("data/site-data.json", "utf8");
+          const siteChanged = strip(oldSite) !== strip(curSite);
+
+          // 核心构筑缓存（72 小时刷新一次）内容即使没变，也需要把新的 updatedAt 提交上去，避免每次运行都重新抓取
+          let coreCacheRefreshed = false;
+          try {
+            const oldCore = JSON.parse(showHead("data/cache/core-cards.json") || "{}");
+            const curCore = JSON.parse(fs.readFileSync("data/cache/core-cards.json", "utf8"));
+            coreCacheRefreshed = Boolean(curCore.updatedAt) && oldCore.updatedAt !== curCore.updatedAt;
+          } catch {
+            coreCacheRefreshed = false;
+          }
+
+          const changed = siteChanged || coreCacheRefreshed;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+          console.log(`siteChanged=${siteChanged} coreCacheRefreshed=${coreCacheRefreshed} -> changed=${changed}`);
+          NODE
+
+      - name: Commit and push changes
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: 自动更新数据 $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git pull --rebase origin main
+          git push origin HEAD:main
