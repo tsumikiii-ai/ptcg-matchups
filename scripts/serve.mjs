@@ -17,14 +17,14 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import readline from "node:readline";
-import { ROOT, DIST_DIR, DATA_DIR } from "./lib/common.mjs";
+import { ROOT, DATA_DIR } from "./lib/common.mjs";
 
 const argv = process.argv.slice(2);
 const AUTO_OPEN = argv.includes("--open");
 const portIdx = argv.indexOf("--port");
 const PORT_START = portIdx >= 0 && Number(argv[portIdx + 1]) ? Number(argv[portIdx + 1]) : 4173;
 const MAX_PORT_TRIES = 10;
-const HTML_FILE = path.join(DIST_DIR, "ptcg-matchups.html");
+const HTML_FILE = path.join(ROOT, "ptcg-matchups.html");
 const DATA_FILE = path.join(DATA_DIR, "site-data.json");
 const UPDATE_SCRIPT = path.join(ROOT, "scripts", "update.mjs");
 const TOKEN_PLACEHOLDER = '"__PTCG_UPDATE_TOKEN__"';

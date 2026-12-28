@@ -593,7 +593,7 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
   var DATA = window.__PTCG_DATA__;
   var app = document.getElementById('app');
   if (!DATA || !DATA.envs) {
-    app.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#444;"><h2 style="margin:0 0 8px;">数据未加载</h2><p>请通过 <code>node scripts/build.mjs</code> 生成 dist 页面，或确认模板中的数据占位符已被替换。</p></div>';
+    app.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#444;"><h2 style="margin:0 0 8px;">数据未加载</h2><p>请通过 <code>node scripts/build.mjs</code> 重新生成根目录的 ptcg-matchups.html，或确认模板中的数据占位符已被替换。</p></div>';
     return;
   }
 
@@ -1744,7 +1744,7 @@ window.__PTCG_DATA__ = /*__PTCG_DATA__*/ null;
       try {
         var p = decodeURIComponent(location.pathname || '');
         p = p.replace(/^\/([A-Za-z]:)/, '$1').replace(/\//g, '\\');
-        if (/^[A-Za-z]:\\/.test(p)) p = p.replace(/\\dist\\[^\\]+$/i, '\\update.cmd');
+        if (/^[A-Za-z]:\\/.test(p)) p = p.replace(/\\[^\\]+$/i, '\\update.cmd');
         else p = '项目目录\\update.cmd';
         return p;
       } catch (e) {

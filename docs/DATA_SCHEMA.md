@@ -1,7 +1,7 @@
 # 页面数据结构（`window.__PTCG_DATA__`）
 
 `node scripts/build.mjs` 会把 `data/site-data.json` 注入 `src/template.html` 的占位符
-`/*__PTCG_DATA__*/ null`，输出单文件 `dist/ptcg-matchups.html`。
+`/*__PTCG_DATA__*/ null`，输出根目录单文件 `ptcg-matchups.html`。
 
 精简样例见 `data/schema-sample.json`（真实数据在 `data/site-data.json`，因内嵌图标文件较大，建议用 node 检查而不是整文件读取）。
 

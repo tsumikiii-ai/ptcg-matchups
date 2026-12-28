@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const DATA_DIR = path.join(ROOT, "data");
 export const CACHE_DIR = path.join(DATA_DIR, "cache");
-export const DIST_DIR = path.join(ROOT, "dist");
 export const SRC_DIR = path.join(ROOT, "src");
 
 export const USER_AGENT = "ptcg-matchups/1.0 (personal research dashboard; polite crawler)";

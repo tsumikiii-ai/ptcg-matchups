@@ -15,7 +15,7 @@ if errorlevel 1 (
   echo [FAILED] Update failed. Fetched data has been cached; run again to resume.
 ) else (
   echo.
-  echo [DONE] Open dist\ptcg-matchups.html or double-click open.cmd to view.
+  echo [DONE] Open ptcg-matchups.html or double-click open.cmd to view.
 )
 echo.
 pause

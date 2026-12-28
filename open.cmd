@@ -12,6 +12,6 @@ if errorlevel 1 (
 node scripts\serve.mjs --open
 if errorlevel 1 (
   echo.
-  echo [ERROR] Local helper failed to start. You can still open dist\ptcg-matchups.html directly.
+  echo [ERROR] Local helper failed to start. You can still open ptcg-matchups.html directly.
   pause
 )

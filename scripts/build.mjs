@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * 聚合缓存数据 → data/site-data.json → 生成单文件 dist/ptcg-matchups.html
+ * 聚合缓存数据 → data/site-data.json → 生成单文件 ptcg-matchups.html（项目根目录）
  *
  * 用法：node scripts/build.mjs
  */
 import path from "node:path";
 import fsp from "node:fs/promises";
-import { DATA_DIR, CACHE_DIR, DIST_DIR, SRC_DIR, ensureDir, readJsonSync, writeJsonAtomic, decodeHtml, isoDate, windowStart, sleep, ROOT } from "./lib/common.mjs";
+import { DATA_DIR, CACHE_DIR, SRC_DIR, ensureDir, readJsonSync, writeJsonAtomic, decodeHtml, isoDate, windowStart, sleep, ROOT } from "./lib/common.mjs";
 import { WINDOW_MONTHS, MIN_PLAYERS, ONLINE_SETTLE_HOURS, ICON_BASE, TYPE_LABELS } from "./lib/config.mjs";
 
 const DATA_MARKER = "/*__PTCG_DATA__*/ null";
@@ -578,8 +578,7 @@ export async function buildSite({ quiet = false } = {}) {
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
   const html = tpl.replace(DATA_MARKER, () => json);
-  await ensureDir(DIST_DIR);
-  const outFile = path.join(DIST_DIR, "ptcg-matchups.html");
+  const outFile = path.join(ROOT, "ptcg-matchups.html");
   const tmpFile = outFile + ".tmp-" + process.pid;
   await fsp.writeFile(tmpFile, html, "utf8");
   await fsp.rename(tmpFile, outFile);
